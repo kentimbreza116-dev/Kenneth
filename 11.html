@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reveal Picture by Riddle</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+        font-family: 'Poppins', sans-serif;
+        overflow: hidden;
+        background: linear-gradient(270deg, #ff7b7b, #6dc5ff, #ffb84d, #b37bff);
+        background-size: 800% 800%;
+        animation: gradientBG 15s ease infinite;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+```
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+#grid-container {
+    width: 80vmin;
+    height: 80vmin;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 0;
+    perspective: 1200px;
+}
+
+.grid-cell {
+    position: relative;
+    overflow: hidden;
+}
+
+.grid-cell img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    visibility: hidden; /* hidden until mask flips */
+}
+
+.mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255,255,255,0.95);
+    transition: transform 1s ease, opacity 1s ease;
+    backface-visibility: hidden;
+    z-index: 2;
+}
+
+.mask.reveal {
+    animation: flip3D 1s forwards;
+}
+
+@keyframes flip3D {
+    0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+    50% { transform: rotateY(90deg) scale(1.1); opacity: 0.7; }
+    100% { transform: rotateY(180deg) scale(1); opacity: 0; }
+}
+
+.mask.reveal ~ img { visibility: visible; }
+
+#top-overlay {
+    position: absolute;
+    top: 20px;
+    width: 100%;
+    text-align: center;
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    text-shadow: 1px 1px 6px rgba(0,0,0,0.7);
+    z-index: 5;
+}
+
+#bottom-overlay {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: rgba(0,0,0,0.4);
+    padding: 15px;
+    z-index: 5;
+    align-items: center;
+}
+
+#bottom-overlay input {
+    padding: 10px;
+    font-size: 1rem;
+    border-radius: 5px;
+    border: none;
+    min-width: 150px;
+}
+
+#bottom-overlay button {
+    padding: 10px 15px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: linear-gradient(135deg,#6a4cff,#b088ff);
+    color: white;
+    transition: transform 0.3s ease;
+}
+
+#bottom-overlay button:hover { transform: scale(1.1); }
+
+#clue { color: #ffdd59; font-weight: 600; margin-left: 10px; min-width: 200px; }
+
+#timer-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 4px;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+#timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg,#ff7b7b,#6dc5ff,#ffb84d,#b37bff);
+    width: 100%;
+    transition: width 1s linear;
+}
+
+#congrats, #incorrectPopup, #timeoutModal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px 50px;
+    border-radius: 15px;
+    color: #fff;
+    font-weight: bold;
+    text-align: center;
+    z-index: 10;
+    display: none;
+}
+
+#congrats { background: rgba(0,200,0,0.85); font-size: 2rem; }
+#incorrectPopup { background: rgba(255,0,0,0.85); font-size: 2rem; }
+#timeoutModal { background: rgba(255,100,0,0.9); font-size: 1.8rem; }
+```
+
+</style>
+</head>
+<body>
+
+<div id="grid-container">
+    <div class="grid-cell"><div class="mask" id="mask0"></div><img src="Image/111.jpg"></div>
+    <div class="grid-cell"><div class="mask" id="mask1"></div><img src="Image/222.jpg"></div>
+    <div class="grid-cell"><div class="mask" id="mask2"></div><img src="Image/333.jpg"></div>
+    <div class="grid-cell"><div class="mask" id="mask3"></div><img src="Image/444.jpg"></div>
+</div>
+
+<div id="top-overlay">Loading...</div>
+
+<div id="bottom-overlay">
+    <input id="guess" type="text" placeholder="Type your guess">
+    <button onclick="checkAnswer()">Submit</button>
+    <button onclick="showClue()">Clue</button>
+    <p id="clue">💡 Clue</p>
+    <div id="timer-bar"><div id="timer-fill"></div></div>
+</div>
+
+<div id="congrats">🎉 Correct! 🎉</div>
+<div id="incorrectPopup">❌ Wrong! Try again</div>
+<div id="timeoutModal">⏰ Time's up! Try again!</div>
+
+<script>
+const riddles = [
+    { question: "Kabayo ni Adan, dili mokaon kon dili sakyan?", answer: "kaguran", clue: "Gamit pang-kagod" },
+    { question: "Sa ibabaw kadaruhan, sa ilawom kabatuhan.", answer: "kakaw", clue: "Gamiton paghimo og chocolate" },
+    { question: "Sa gamay pa submarino, sa dako na eroplano.", answer: "lamok", clue: "Makadala og dengue" },
+    { question: "May amigo akong negro, sige’g sunod-sunod bisan asa ko moadto.", answer: "anino", clue: "Makita basta naay kahayag" }
+];
+
+let current = 0;
+let revealed = 0;
+let timeLeft = 60;
+let timer;
+
+const topOverlay = document.getElementById("top-overlay");
+const clueEl = document.getElementById("clue");
+const guessEl = document.getElementById("guess");
+const timerFill = document.getElementById("timer-fill");
+const masks = ["mask0","mask1","mask2","mask3"];
+
+function startTimer(){
+    clearInterval(timer);
+    timeLeft = 60;
+    timerFill.style.width = "100%";
+    timer = setInterval(()=>{
+        timeLeft--;
+        timerFill.style.width = (timeLeft/60*100) + "%";
+        if(timeLeft <= 0){ clearInterval(timer); showTimeout(); }
+    }, 1000);
+}
+
+function showTimeout(){
+    const modal = document.getElementById("timeoutModal");
+    modal.style.display = "block";
+    setTimeout(()=>{ modal.style.display="none"; startTimer(); guessEl.value=""; },1500);
+}
+
+function showCongrats(){ const c=document.getElementById("congrats"); c.style.display="block"; setTimeout(()=>c.style.display="none",1500);}
+function showIncorrect(){ const c=document.getElementById("incorrectPopup"); c.style.display="block"; setTimeout(()=>c.style.display="none",1200);}
+function showClue(){ clueEl.innerText = "💡 " + riddles[current].clue; }
+
+function nextRiddle(){
+    current++;
+    if(current < riddles.length){ 
+        topOverlay.innerText = riddles[current].question; 
+        guessEl.value = ""; 
+        clueEl.innerText = "💡 Clue"; 
+        startTimer(); 
+    } else {
+        topOverlay.innerText = "🎉 All riddles completed! 🎉";
+    }
+}
+
+function checkAnswer(){
+    if(guessEl.value.trim().toLowerCase() === riddles[current].answer){
+        const maskEl = document.getElementById(masks[revealed]);
+        const img = maskEl.nextElementSibling;
+        maskEl.classList.add("reveal");
+        img.style.visibility = "visible";
+        revealed++;
+        showCongrats();
+        nextRiddle();
+    } else showIncorrect();
+}
+
+window.onload = function(){
+    topOverlay.innerText = riddles[0].question;
+    startTimer();
+}
+</script>
+
+</body>
+</html>
